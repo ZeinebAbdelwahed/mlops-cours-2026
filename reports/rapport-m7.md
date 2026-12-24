@@ -73,6 +73,9 @@ lectures relevées sur le dashboard et dans Prometheus.
 Le taux de refus de référence est de 58 % et non de 63 % comme dans l'énoncé : le modèle servi est la v15,
 ré-entraînée au Lab 6 sur des données déjà dérivées (×1,5 sur la durée, le montant et l'âge).
 
+
+`make check-m7` : 14/15. Le seul échec (« Dashboard scoring-overview chargé ») vient du script : il lance `test -f /tmp/dashboards/scoring-overview.json` dans le conteneur `grafana`, dont l'image (Grafana 13.2.3) ne contient ni `sh` ni `test` (`executable file not found in $PATH`). Le fichier est bien présent (`kubectl exec … -c grafana-sc-dashboard -- ls /tmp/dashboards` : `scoring-overview.json`, 22 650 octets), et l'API Grafana renvoie le dashboard (`/api/search?query=scoring`).
+
 ## 3. Alertes
 
 | Alerte | Condition (PromQL) | Sévérité | Runbook |
