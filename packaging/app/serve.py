@@ -278,3 +278,6 @@ def predict(req: PredictRequest):
                 for p, d in zip(proba, decisions, strict=True)
             ],
         )
+
+
+# Lab 7 : révision instrumentée utilisée pour l'analyse du canary (étape 10).
