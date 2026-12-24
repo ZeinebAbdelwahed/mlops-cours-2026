@@ -9,6 +9,6 @@ resources:
 images:
   - name: scoring-api
     newName: ghcr.io/zeinebabdelwahed/mlops-cours-2026/scoring-api
-    newTag: "2.1.10"
+    newTag: "2.1.12"
 patches:
   - path: canary.yaml
