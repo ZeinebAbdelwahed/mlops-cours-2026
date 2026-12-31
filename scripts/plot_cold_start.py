@@ -29,12 +29,12 @@ BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
 fig, ax = plt.subplots(figsize=(10, 5.6), dpi=150)
 rng = np.random.default_rng(0)
-for i, (name, (cold, warm)) in enumerate(data.items()):
+for i, (cold, warm) in enumerate(data.values()):
     xs = i + rng.uniform(-0.12, 0.12, len(cold))
     woke = [c >= 1.0 for c in cold]  # < 1 s : l'instance ne dormait pas (Cloud Run)
     ax.scatter(
-        [x for x, w in zip(xs, woke) if w],
-        [c for c, w in zip(cold, woke) if w],
+        [x for x, w in zip(xs, woke, strict=True) if w],
+        [c for c, w in zip(cold, woke, strict=True) if w],
         s=46,
         color=BLUE,
         edgecolor="white",
@@ -44,8 +44,8 @@ for i, (name, (cold, warm)) in enumerate(data.items()):
     )
     if not all(woke):
         ax.scatter(
-            [x for x, w in zip(xs, woke) if not w],
-            [c for c, w in zip(cold, woke) if not w],
+            [x for x, w in zip(xs, woke, strict=True) if not w],
+            [c for c, w in zip(cold, woke, strict=True) if not w],
             s=46,
             facecolor="white",
             edgecolor=BLUE,
@@ -53,7 +53,7 @@ for i, (name, (cold, warm)) in enumerate(data.items()):
             zorder=3,
             label="essai sans vraie veille (exclu de la médiane)",
         )
-    med = float(np.median([c for c, w in zip(cold, woke) if w]))
+    med = float(np.median([c for c, w in zip(cold, woke, strict=True) if w]))
     ax.plot(
         [i - 0.26, i + 0.26],
         [med, med],

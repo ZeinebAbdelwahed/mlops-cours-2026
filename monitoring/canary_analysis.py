@@ -40,6 +40,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CANARY_FILE = ROOT / "k8s" / "overlays" / "prod" / "canary.yaml"  # Lab 6
 
 
+MSG_VEILLE = "aucune cible Prometheus pour le canary : pas encore prêt, ou en veille (0 pod)"
+
+
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Analyse d'un canary KServe par les métriques")
     p.add_argument("--prometheus", default="http://localhost:9090")
@@ -181,7 +184,7 @@ def evaluate(args, stable: str, canary: str, data: dict) -> list[dict]:
         checks.append({"check": name, "status": status if enough else "WAIT", "detail": detail})
 
     if c.get("up") is None:
-        check("observabilité", False, "aucune cible Prometheus pour le canary : pas encore prêt, ou en veille (0 pod)", False)
+        check("observabilité", False, MSG_VEILLE, False)
     else:
         check(
             "observabilité",
