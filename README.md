@@ -55,3 +55,30 @@ J2 (fin S11), tag `final` 48 h avant la soutenance. Tout est dans
 
 Ouvrez une *issue* sur le repo du cours (`mlops-itbs-2026/mlops-cours-2026`) ; les corrections par
 pull request sont bienvenues, en particulier pour le troubleshooting et les versions d'outils.
+
+## Déploiement cloud
+
+- **URL publique (HTTPS)** : https://scoring-api-692005028194.europe-west1.run.app
+- **Essayer une prédiction** : https://scoring-api-692005028194.europe-west1.run.app/docs (route `POST /predict`, « Try it out »)
+- **Fournisseur** : Google Cloud, service **Cloud Run**, région `europe-west1` (Belgique), projet `mlops-scoring-zeineb`
+- **Ce qui est servi** : l'image `scoring-api:2.1.12` construite par la CI (Lab 6), qui embarque le modèle ONNX du champion (`scoring-model` v15, visible sur `/metadata`)
+- **Coût** : `min-instances 0` (l'API s'éteint sans trafic, premier appel plus lent), `max-instances 1` ; couvert par les crédits éducation Google Cloud
+
+### Procédure
+
+```bash
+PROJECT=mlops-scoring-zeineb
+REGION=europe-west1
+SRC=ghcr.io/zeinebabdelwahed/mlops-cours-2026/scoring-api:2.1.12
+DST=$REGION-docker.pkg.dev/$PROJECT/scoring/scoring-api:2.1.12
+
+gcloud config set project $PROJECT
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com
+gcloud artifacts repositories create scoring --repository-format=docker --location=$REGION
+gcloud auth configure-docker $REGION-docker.pkg.dev --quiet
+docker pull $SRC && docker tag $SRC $DST && docker push $DST
+gcloud run deploy scoring-api --image $DST --region $REGION --port 8000 \
+  --allow-unauthenticated --min-instances 0 --max-instances 1 --memory 1Gi --cpu 1
+```
+
+Cloud Run ne lit pas directement GHCR : l'image est recopiée dans Artifact Registry avant le déploiement.
