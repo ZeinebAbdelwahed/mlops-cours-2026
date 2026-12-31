@@ -875,6 +875,83 @@
       "options": {}
     },
     {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Pods prêts par environnement (scale-to-zero)",
+      "description": "Pods prêts (trait plein) et pods demandés par Knative (pointillés), par namespace. Staging descend à 0 sans trafic ; la prod garde au moins 1 pod (ADR).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineInterpolation": "stepAfter",
+            "fillOpacity": 10
+          },
+          "min": 0,
+          "decimals": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*demandés.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (namespace) (kube_deployment_status_replicas_available{namespace=~\"scoring|scoring-staging\", deployment=~\"scoring-model-predictor-.*\"})",
+          "legendFormat": "{{namespace}} prêts",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (namespace) (kube_deployment_spec_replicas{namespace=~\"scoring|scoring-staging\", deployment=~\"scoring-model-predictor-.*\"})",
+          "legendFormat": "{{namespace}} demandés",
+          "refId": "B"
+        }
+      ]
+    },
+    {
       "type": "row",
       "id": 22,
       "title": "Logs — Loki",
@@ -883,7 +960,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 48
       },
       "panels": []
     },
@@ -900,7 +977,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 49
       },
       "targets": [
         {

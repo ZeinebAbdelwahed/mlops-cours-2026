@@ -34,6 +34,6 @@ pour le socle (une seule suffit, mais choisissez une vraie décision) :
 | N° | Titre | Statut | Périmètre | Auteur |
 |---|---|---|---|---|
 | [0000](0000-modele.md) | Modèle d'ADR (non compté) | — | — | — |
-| 0001 | [À compléter] | | | |
-| 0002 | [À compléter] | | | |
-| 0003 | [À compléter] | | | |
+| [0001](0001-seuil-de-decision-par-cout-metier.md) | Fixer le seuil de décision par le coût métier plutôt qu'à 0,5 | accepté | socle (Lab 1) | @ZeinebAbdelwahed |
+| [0002](0002-deploiement-cloud-run.md) | Déployer l'API publique sur Google Cloud Run | accepté | socle (déploiement cloud) | @ZeinebAbdelwahed |
+| [0003](0003-scale-to-zero-par-environnement.md) | Réserver la mise en veille au staging et au cloud | accepté | extension ext/scale-to-zero | @ZeinebAbdelwahed |

@@ -161,6 +161,14 @@ def test_canary_without_enough_traffic_waits():
     assert canary.decide(checks, 10, [10, 50, 100])[0] == "WAIT"
 
 
+def test_canary_asleep_waits_never_fails():
+    """Extension scale-to-zero : une révision en veille n'a ni cible Prometheus ni trafic."""
+    checks = run_checks(stats(), stats(up=None, requests=0))
+    obs = next(c for c in checks if c["check"] == "observabilité")
+    assert obs["status"] == "WAIT" and "veille" in obs["detail"]
+    assert all(c["status"] != "FAIL" for c in checks)
+
+
 def test_score_psi_is_zero_for_identical_histograms():
     hist = {0.5: 40.0, 1.0: 80.0, float("inf"): 100.0}
     assert canary.score_psi(hist, hist) == pytest.approx(0.0)
