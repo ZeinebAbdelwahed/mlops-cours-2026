@@ -181,7 +181,7 @@ def evaluate(args, stable: str, canary: str, data: dict) -> list[dict]:
         checks.append({"check": name, "status": status if enough else "WAIT", "detail": detail})
 
     if c.get("up") is None:
-        check("observabilité", False, "aucune cible Prometheus pour le canary (pas prêt ?)", False)
+        check("observabilité", False, "aucune cible Prometheus pour le canary : pas encore prêt, ou en veille (0 pod)", False)
     else:
         check(
             "observabilité",

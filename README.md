@@ -82,3 +82,9 @@ gcloud run deploy scoring-api --image $DST --region $REGION --port 8000 \
 ```
 
 Cloud Run ne lit pas directement GHCR : l'image est recopiée dans Artifact Registry avant le déploiement.
+
+## Organisation du binôme
+
+- **Option B, deux repos coordonnés**, même `dataset.yaml` (german-credit), revue croisée des PR.
+- @ZeinebAbdelwahed : https://github.com/ZeinebAbdelwahed/mlops-cours-2026 (repo de référence du déploiement cloud).
+- @Mohamed-Setti : https://github.com/Mohamed-Setti/mlops-cours-2026

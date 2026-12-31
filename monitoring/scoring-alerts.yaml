@@ -101,9 +101,14 @@ spec:
             description: "Écart de {{ $value | humanizePercentage }} avec les 6 dernières heures."
             runbook: "monitoring/runbooks.md#scoringpositiverateshift"
         - alert: ScoringNoReplicaAvailable
+          # Extension scale-to-zero : 0 pod VOULU (veille, spec = 0) n'est pas une panne.
+          # On alerte seulement si Knative demande des pods (spec > 0) et qu'aucun n'est prêt.
           expr: |
-            (sum(kube_deployment_status_replicas_available{namespace="scoring",
-                 deployment=~"scoring-model-predictor-.*"}) or vector(0)) < 1
+            (sum(kube_deployment_spec_replicas{namespace="scoring",
+                 deployment=~"scoring-model-predictor-.*"}) > 0)
+            and on()
+            ((sum(kube_deployment_status_replicas_available{namespace="scoring",
+                 deployment=~"scoring-model-predictor-.*"}) or vector(0)) < 1)
           for: 2m
           labels: {severity: critical, team: ml-platform}
           annotations:
