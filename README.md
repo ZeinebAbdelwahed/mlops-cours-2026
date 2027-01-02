@@ -1,62 +1,14 @@
-# Cours MLOps — repo du cours (2026)
+# Scoring de crédit — binôme Zeineb Abdelwahed & Mohamed Setti
 
-Repo de travail du cours **Machine Learning Operations** (36 h, cycle ingénieur informatique).
-Vous le copiez au Lab 0 et vous y travaillez **jusqu'à la soutenance** : chaque lab y ajoute
-une brique, et le résultat final est votre mini-projet.
+Une API qui estime le risque de défaut d'une demande de crédit (German Credit) et décide d'accorder ou de refuser, au seuil qui minimise le coût métier, avec tout le cycle MLOps autour : données versionnées, pipeline, validation, packaging, serving, CI/CD/CT, monitoring et gouvernance.
 
-> [!NOTE]
-> **En binôme**, deux organisations au choix : un repo commun (un membre le crée à partir de
-> celui-ci, bouton **Use this template** ou fork, l'autre le clone) ou deux repos coordonnés
-> (chacun crée le sien). Ajoutez votre partenaire et l'enseignant comme collaborateurs.
-> Détails : Lab 0, étape 3.
+## Organisation du binôme
 
-## Démarrage
+- **Option B, deux repos coordonnés**, même `dataset.yaml` (german-credit), revue croisée des PR.
+- @ZeinebAbdelwahed : https://github.com/ZeinebAbdelwahed/mlops-cours-2026 (repo de référence du déploiement cloud).
+- @Mohamed-Setti : https://github.com/Mohamed-Setti/mlops-cours-2026
 
-```bash
-git clone git@github.com:VOTRE_USER/mlops-cours-2026.git && cd mlops-cours-2026
-make prefetch    # avant la séance : images du socle (~3 Go)
-make up          # cluster kind + registry + stockage S3 (SeaweedFS) + MLflow
-make pf          # accès depuis le poste : S3 :8333, filer :8888, MLflow :5000
-uv sync          # environnement Python du cours (Python 3.12)
-```
-
-Puis suivez le [Lab 0](labs/m0-setup/README.md) jusqu'au bout : `make check-m0` n'est vert
-qu'une fois toutes ses étapes faites (bucket de test, smoke tests, premier commit).
-
-Prérequis : Docker, kind, kubectl, helm, k9s, uv, git (installés au Lab 0).
-**16 Go de RAM requis** à partir du Lab 2 (8 Go suffisent pour les Labs 0 et 1) : sinon,
-prévenez l'enseignant dès la première séance (poste de l'école, VM, ou binôme équipé).
-
-## Contenu
-
-| Dossier | Rôle |
-|---|---|
-| `labs/` | Énoncés des 10 labs (0 à 9) et du mini-projet, scripts `check.sh` ([sommaire](labs/README.md)) |
-| `infra/` | Installation des briques (`versions.env` = versions de référence) |
-| `dataset.yaml`, `src/` | Contrat de données et code socle (credit scoring par défaut) |
-| `docs/` | Gabarits du mini-projet : journal, ADR, dataset card, rapport, soutenance, syllabus |
-| `rag/` | Projet Python isolé du Lab 9 (LLMOps) |
-| `tools/` | Générateur PDF des énoncés, vérificateur énoncé ↔ fichiers |
-
-Le reste (pipelines, API, manifests, monitoring…) est créé par vous, lab après lab.
-
-## Le mini-projet en bref
-
-Socle vérifié par `make check-m0` … `make check-m8` + une **extension personnelle** par étudiant
-+ soutenance de 25 minutes avec **défi en direct**. Jalons : J0 (fin S3), J1 (fin S8),
-J2 (fin S11), tag `final` 48 h avant la soutenance. Tout est dans
-[`labs/m10-capstone/README.md`](labs/m10-capstone/README.md).
-
-> [!TIP]
-> Au jalon J1, remplacez ce README par celui de votre projet (le sommaire du cours reste dans
-> `labs/README.md`).
-
-## Signaler une erreur
-
-Ouvrez une *issue* sur le repo du cours (`mlops-itbs-2026/mlops-cours-2026`) ; les corrections par
-pull request sont bienvenues, en particulier pour le troubleshooting et les versions d'outils.
-
-## Déploiement cloud
+## Projet en ligne
 
 - **URL publique (HTTPS)** : https://scoring-api-692005028194.europe-west1.run.app
 - **Essayer une prédiction** : https://scoring-api-692005028194.europe-west1.run.app/docs (route `POST /predict`, « Try it out »)
@@ -83,8 +35,72 @@ gcloud run deploy scoring-api --image $DST --region $REGION --port 8000 \
 
 Cloud Run ne lit pas directement GHCR : l'image est recopiée dans Artifact Registry avant le déploiement.
 
-## Organisation du binôme
+## Démarrage rapide
 
-- **Option B, deux repos coordonnés**, même `dataset.yaml` (german-credit), revue croisée des PR.
-- @ZeinebAbdelwahed : https://github.com/ZeinebAbdelwahed/mlops-cours-2026 (repo de référence du déploiement cloud).
-- @Mohamed-Setti : https://github.com/Mohamed-Setti/mlops-cours-2026
+```bash
+git clone git@github.com:ZeinebAbdelwahed/mlops-cours-2026.git && cd mlops-cours-2026
+cp .env.example .env && make up && make pf
+uv sync && dvc repro && dvc push
+kubectl apply -f k8s/argocd-app.yaml          # Argo CD déploie staging et prod (GitOps)
+curl -s -X POST https://scoring-api-692005028194.europe-west1.run.app/predict -H "Content-Type: application/json" \
+  -d "$(uv run python packaging/sample_request.py)"
+```
+
+`make check-m0` à `make check-m8` vérifient chaque brique ; `make check-m10` vérifie le rendu.
+
+## Cas d'usage
+
+Une banque reçoit des demandes de crédit et doit décider vite et de façon traçable. Refuser un bon client fait perdre une marge ; accorder un crédit à un mauvais payeur coûte environ cinq fois plus. Le modèle donne une probabilité de défaut, et la décision se prend au seuil qui minimise ce coût, pas au seuil de 0,5 ([ADR-0001](docs/adr/0001-seuil-de-decision-par-cout-metier.md)).
+
+## Données
+
+- **German Credit** (UCI, Hofmann 1994) : 1 000 demandes, 20 variables (durée, montant, objet, historique, épargne, emploi, âge, logement…), cible `good` / `bad` (30 % de `bad`).
+- Téléchargées par `src/download.py`, versionnées par **DVC** (remote S3), découpées 800 / 200 de façon stratifiée et reproductible (md5 de `test.csv` identique d'un poste à l'autre).
+- Le contrat de données est dans `dataset.yaml` : aucun nom de colonne n'est écrit en dur dans le code.
+- Limites connues (période 1973-1975, sur-échantillonnage des mauvais payeurs, erreurs de codage) : [dataset card](docs/dataset-card.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[UCI] -->|dvc repro| B[(DVC + S3)]
+  B --> C[Pipeline KFP<br/>3 gates de validation]
+  C --> D[(MLflow<br/>registry @champion)]
+  D -->|ONNX + Docker| E[Image GHCR]
+  E -->|CI GitHub Actions + Argo CD| F[KServe staging / prod<br/>canary]
+  E -->|Artifact Registry| G[Cloud Run<br/>URL publique]
+  F --> H[Prometheus · Grafana · Loki<br/>drift Evidently]
+  H -->|webhook CT| C
+```
+
+Décisions : [ADR-0001](docs/adr/0001-seuil-de-decision-par-cout-metier.md) (seuil par coût métier), [ADR-0002](docs/adr/0002-deploiement-cloud-run.md) (Cloud Run), [ADR-0003](docs/adr/0003-scale-to-zero-par-environnement.md) (mise en veille par environnement). Index : [docs/adr](docs/adr/README.md).
+
+## Modèle et résultats
+
+- Régression logistique (`C=0.1`, `class_weight=balanced`), servie en ONNX ; champion `scoring-model@champion` v15.
+- Seuil de décision **0,318** ; métrique primaire : **coût métier** (5 × faux négatifs + 1 × faux positifs), ROC AUC ≈ 0,81 sur le jeu de test.
+- Équité, explicabilité, limites et usages prévus : [model card](model-card/model-card.md).
+
+## Extensions
+
+| Extension | Auteur | PR | Détail |
+|---|---|---|---|
+| Scale-to-zero maîtrisé ★★ | @ZeinebAbdelwahed | [#15](https://github.com/ZeinebAbdelwahed/mlops-cours-2026/pull/15) | [page du rapport](docs/extension-scale-to-zero.md), [ADR-0003](docs/adr/0003-scale-to-zero-par-environnement.md) |
+| à déclarer | @Mohamed-Setti | — | — |
+
+## Équipe
+
+- Zeineb Abdelwahed — [@ZeinebAbdelwahed](https://github.com/ZeinebAbdelwahed)
+- Mohamed Setti — [@Mohamed-Setti](https://github.com/Mohamed-Setti)
+
+## Démo
+
+- Essayer l'API : https://scoring-api-692005028194.europe-west1.run.app/docs (« Try it out » sur `/predict`). La première requête peut prendre quelques secondes : le service se met en veille sans trafic.
+- Vidéo de démo (3 min) : lien à ajouter.
+
+## Livrables
+
+- Rapport : [docs/rapport.pdf](docs/rapport.pdf)
+- Poster : [docs/poster.pdf](docs/poster.pdf)
+- Journal de bord : [docs/journal.md](docs/journal.md)
+- Énoncés des labs du cours : [labs/](labs/)
